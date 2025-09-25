@@ -33,6 +33,36 @@
             height: 50px;
         }
         
+        /* Yellow proximity highlight overlay */
+        .highlight-box {
+            position: absolute;
+            border: 2px solid rgba(255, 255, 0, 0.3);
+            background: rgba(255, 255, 0, 0.1);
+            pointer-events: none;
+            display: none;
+            z-index: 5;
+            border-radius: 4px;
+            box-shadow: 0 0 15px rgba(255, 255, 0, 0.2);
+            animation: yellowPulse 2s infinite;
+        }
+        
+        @keyframes yellowPulse {
+            0%, 100% { 
+                opacity: 0.3; 
+                transform: scale(1);
+                box-shadow: 0 0 10px rgba(255, 255, 0, 0.1);
+                border-color: rgba(255, 255, 0, 0.3);
+                background: rgba(255, 255, 0, 0.1);
+            }
+            50% { 
+                opacity: 0.5; 
+                transform: scale(1.02);
+                box-shadow: 0 0 20px rgba(255, 255, 0, 0.3);
+                border-color: rgba(255, 255, 0, 0.4);
+                background: rgba(255, 255, 0, 0.15);
+            }
+        }
+        
         /* Modal styles for displaying the key */
         .modal {
             display: none;
@@ -123,15 +153,10 @@
             from { transform: translateX(-50%) translateY(-20px); opacity: 0; }
             to { transform: translateX(-50%) translateY(0); opacity: 1; }
         }
-        
-        /* Hover effect for clickable areas (optional - for debugging) */
-        .clickable:hover {
-            background-color: rgba(255, 255, 0, 0.2);
-        }
     </style>
 </head>
 <body>
-    <div class="image-container">
+    <div class="image-container" id="gameContainer">
         <img src="https://res.cloudinary.com/dp0ktrpbn/image/upload/v1742397847/Gemini_Generated_Image_5tzbgm5tzbgm5tzb_wvwj81.jpg" alt="Question Image" width="800px" >
         
         <!-- Correct Clickable Areas -->
@@ -141,6 +166,9 @@
         <!-- Wrong Clickable Areas -->
         <div class="clickable" onclick="showWrongMessage()" style="top: 30%; left: 20%; width: 60px; height: 60px;"></div> <!-- Wrong Object -->
         <div class="clickable" onclick="showWrongMessage()" style="top: 70%; left: 80%; width: 70px; height: 70px;"></div> <!-- Wrong Object -->
+        
+        <!-- Highlight overlay -->
+        <div id="highlightBox" class="highlight-box"></div>
     </div>
 
     <!-- Modal for displaying the key -->
@@ -159,6 +187,355 @@
     </div>
 
     <script>
+        const container = document.getElementById('gameContainer');
+        const highlightBox = document.getElementById('highlightBox');
+        
+        // Get all clickable elements
+        const clickables = document.querySelectorAll('.clickable');
+        
+        // Proximity detection
+        container.addEventListener('mousemove', function(e) {
+            const rect = container.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            
+            let nearestElement = null;
+            let minDistance = Infinity;
+            
+            // Check distance to each clickable
+            clickables.forEach(clickable => {
+                const clickableRect = clickable.getBoundingClientRect();
+                const containerRect = container.getBoundingClientRect();
+                
+                // Get center position of clickable relative to container
+                const centerX = clickableRect.left + clickableRect.width/2 - containerRect.left;
+                const centerY = clickableRect.top + clickableRect.height/2 - containerRect.top;
+                
+                const distance = Math.sqrt(
+                    Math.pow(mouseX - centerX, 2) + Math.pow(mouseY - centerY, 2)
+                );
+                
+                if (distance < minDistance && distance < 60) { // 60px threshold for more challenge
+                    minDistance = distance;
+                    nearestElement = {
+                        element: clickable,
+                        centerX: centerX,
+                        centerY: centerY,
+                        distance: distance
+                    };
+                }
+            });
+            
+            // Show/hide highlight box - all yellow
+            if (nearestElement) {
+                const boxSize = 80;
+                highlightBox.style.display = 'block';
+                highlightBox.style.left = (nearestElement.centerX - boxSize/2) + 'px';
+                highlightBox.style.top = (nearestElement.centerY - boxSize/2) + 'px';
+                highlightBox.style.width = boxSize + 'px';
+                highlightBox.style.height = boxSize + 'px';
+                
+                // Force yellow color for all hotspots
+                highlightBox.className = 'highlight-box';
+                highlightBox.style.borderColor = 'rgba(255, 255, 0, 0.3)';
+                highlightBox.style.backgroundColor = 'rgba(255, 255, 0, 0.1)';
+                highlightBox.style.boxShadow = '0 0 15px rgba(255, 255, 0, 0.2)';
+            } else {
+                highlightBox.style.display = 'none';
+            }
+        });
+        
+        // Hide highlight when mouse leaves
+        container.addEventListener('mouseleave', function() {
+            highlightBox.style.display = 'none';
+        });
+        
+        function showKey() {
+            document.getElementById('keyModal').style.display = 'block';
+        }
+        
+        function closeModal() {
+            document.getElementById('keyModal').style.display = 'none';
+        }
+        
+        function showWrongMessage() {
+            const errorMsg = document.getElementById('errorMessage');
+            errorMsg.style.display = 'block';
+            
+            // Hide the error message after 2 seconds
+            setTimeout(() => {
+                errorMsg.style.display = 'none';
+            }, 2000);
+        }
+        
+        // Close modal when clicking outside of it
+        window.onclick = function(event) {
+            const modal = document.getElementById('keyModal');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        }
+        
+        // Close modal with Escape key
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Question 1</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            text-align: center;
+            font-family: Arial, sans-serif;
+            overflow: hidden; /* Prevents scrolling */
+        }
+        .image-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        .image-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .clickable {
+            position: absolute;
+            cursor: pointer;
+            background: transparent; /* Fully transparent */
+            width: 50px; /* Adjust based on the size of clickable objects */
+            height: 50px;
+        }
+        
+        /* Yellow proximity highlight overlay */
+        .highlight-box {
+            position: absolute;
+            border: 2px solid rgba(255, 255, 0, 0.3);
+            background: rgba(255, 255, 0, 0.1);
+            pointer-events: none;
+            display: none;
+            z-index: 5;
+            border-radius: 4px;
+            box-shadow: 0 0 15px rgba(255, 255, 0, 0.2);
+            animation: yellowPulse 2s infinite;
+        }
+        
+        @keyframes yellowPulse {
+            0%, 100% { 
+                opacity: 0.3; 
+                transform: scale(1);
+                box-shadow: 0 0 10px rgba(255, 255, 0, 0.1);
+                border-color: rgba(255, 255, 0, 0.3);
+                background: rgba(255, 255, 0, 0.1);
+            }
+            50% { 
+                opacity: 0.5; 
+                transform: scale(1.02);
+                box-shadow: 0 0 20px rgba(255, 255, 0, 0.3);
+                border-color: rgba(255, 255, 0, 0.4);
+                background: rgba(255, 255, 0, 0.15);
+            }
+        }
+        
+        /* Modal styles for displaying the key */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.8);
+            animation: fadeIn 0.3s;
+        }
+        
+        .modal-content {
+            background-color: #fff;
+            margin: 20% auto;
+            padding: 40px;
+            border: none;
+            border-radius: 15px;
+            width: 80%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            animation: slideIn 0.5s;
+        }
+        
+        .key-display {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 20px 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #f39c12, #e74c3c);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .success-message {
+            color: #27ae60;
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+        
+        .close-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            margin-top: 15px;
+            transition: background-color 0.3s;
+        }
+        
+        .close-btn:hover {
+            background-color: #2980b9;
+        }
+        
+        .error-message {
+            display: none;
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #e74c3c;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 25px;
+            z-index: 1001;
+            font-weight: bold;
+            animation: slideDown 0.3s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        @keyframes slideDown {
+            from { transform: translateX(-50%) translateY(-20px); opacity: 0; }
+            to { transform: translateX(-50%) translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="image-container" id="gameContainer">
+        <img src="https://res.cloudinary.com/dp0ktrpbn/image/upload/v1742397847/Gemini_Generated_Image_5tzbgm5tzbgm5tzb_wvwj81.jpg" alt="Question Image" width="800px" >
+        
+        <!-- Correct Clickable Areas -->
+        <div class="clickable" onclick="showKey()" style="top: 20%; left: 40%; width: 80px; height: 80px;"></div> <!-- TV -->
+        <div class="clickable" onclick="showWrongMessage()" style="top: 50%; left: 60%; width: 70px; height: 70px;"></div> <!-- Radio -->
+
+        <!-- Wrong Clickable Areas -->
+        <div class="clickable" onclick="showWrongMessage()" style="top: 30%; left: 20%; width: 60px; height: 60px;"></div> <!-- Wrong Object -->
+        <div class="clickable" onclick="showWrongMessage()" style="top: 70%; left: 80%; width: 70px; height: 70px;"></div> <!-- Wrong Object -->
+        
+        <!-- Highlight overlay -->
+        <div id="highlightBox" class="highlight-box"></div>
+    </div>
+
+    <!-- Modal for displaying the key -->
+    <div id="keyModal" class="modal">
+        <div class="modal-content">
+            <div class="success-message">🎉 Congratulations! 🎉</div>
+            <div>You found the correct answer!</div>
+            <div class="key-display">KEY{198}</div>
+            <button class="close-btn" onclick="closeModal()">Continue</button>
+        </div>
+    </div>
+    
+    <!-- Error message for wrong clicks -->
+    <div id="errorMessage" class="error-message">
+        ❌ Wrong spot! Try again.
+    </div>
+
+    <script>
+        const container = document.getElementById('gameContainer');
+        const highlightBox = document.getElementById('highlightBox');
+        
+        // Get all clickable elements
+        const clickables = document.querySelectorAll('.clickable');
+        
+        // Proximity detection
+        container.addEventListener('mousemove', function(e) {
+            const rect = container.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            
+            let nearestElement = null;
+            let minDistance = Infinity;
+            
+            // Check distance to each clickable
+            clickables.forEach(clickable => {
+                const clickableRect = clickable.getBoundingClientRect();
+                const containerRect = container.getBoundingClientRect();
+                
+                // Get center position of clickable relative to container
+                const centerX = clickableRect.left + clickableRect.width/2 - containerRect.left;
+                const centerY = clickableRect.top + clickableRect.height/2 - containerRect.top;
+                
+                const distance = Math.sqrt(
+                    Math.pow(mouseX - centerX, 2) + Math.pow(mouseY - centerY, 2)
+                );
+                
+                if (distance < minDistance && distance < 60) { // 60px threshold for more challenge
+                    minDistance = distance;
+                    nearestElement = {
+                        element: clickable,
+                        centerX: centerX,
+                        centerY: centerY,
+                        distance: distance
+                    };
+                }
+            });
+            
+            // Show/hide highlight box - all yellow
+            if (nearestElement) {
+                const boxSize = 80;
+                highlightBox.style.display = 'block';
+                highlightBox.style.left = (nearestElement.centerX - boxSize/2) + 'px';
+                highlightBox.style.top = (nearestElement.centerY - boxSize/2) + 'px';
+                highlightBox.style.width = boxSize + 'px';
+                highlightBox.style.height = boxSize + 'px';
+                
+                // Force yellow color for all hotspots
+                highlightBox.className = 'highlight-box';
+                highlightBox.style.borderColor = 'rgba(255, 255, 0, 0.3)';
+                highlightBox.style.backgroundColor = 'rgba(255, 255, 0, 0.1)';
+                highlightBox.style.boxShadow = '0 0 15px rgba(255, 255, 0, 0.2)';
+            } else {
+                highlightBox.style.display = 'none';
+            }
+        });
+        
+        // Hide highlight when mouse leaves
+        container.addEventListener('mouseleave', function() {
+            highlightBox.style.display = 'none';
+        });
+        
         function showKey() {
             document.getElementById('keyModal').style.display = 'block';
         }
